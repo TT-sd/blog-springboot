@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .login-container { max-width: 420px; margin: 80px auto; padding: 0 20px; }
+        .login-card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 40px 34px; backdrop-filter: blur(8px);
+        }
+        .login-header { text-align: center; margin-bottom: 28px; }
+        .login-header h2 {
+            font-size: 1.8rem; margin-bottom: 6px;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .login-header p { color: var(--text-dim); font-size: 0.88rem; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-weight: 500; font-size: 13px; }
+        .captcha-row { display: flex; align-items: center; gap: 10px; margin: 14px 0; }
+        .captcha-row input { flex: 1; }
+        .captcha-img {
+            height: 48px; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--glass-border);
+        }
+        .captcha-img:hover { border-color: var(--accent-primary); }
+        .refresh-link { color: var(--accent-primary); cursor: pointer; font-size: 12px; text-decoration: none; }
+        .refresh-link:hover { text-decoration: underline; }
+        .btn-submit { width: 100%; padding: 13px; font-size: 15px; margin-top: 6px; }
+        .bottom-links { text-align: center; margin-top: 20px; font-size: 13px; }
+        .bottom-links a { color: var(--accent-primary); text-decoration: none; }
+        .bottom-links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h2>栈迹</h2>
+            <p>登录你的账号</p>
+        </div>
+
+        <div th:replace="~{fragments/message :: message}"></div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" name="username" placeholder="输入你的用户名" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" name="password" id="password" placeholder="输入密码" required>
+                <label style="font-weight:normal;font-size:12px;color:var(--text-dim);margin-top:4px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                    <input type="checkbox" onclick="togglePassword('password')" style="width:auto;"> 显示密码
+                </label>
+            </div>
+            <div class="form-group">
+                <label>验证码</label>
+                <div class="captcha-row">
+                    <input type="text" name="captcha" placeholder="验证码" required>
+                    <img th:src="@{/captcha}" alt="验证码" class="captcha-img" id="captchaImg" onclick="refreshCaptcha()">
+                </div>
+                <a href="javascript:void(0);" class="refresh-link" onclick="refreshCaptcha()">看不清，换一张</a>
+            </div>
+            <button type="submit" class="btn btn-primary btn-submit">登录</button>
+        </form>
+
+        <div class="bottom-links">
+            <a href="/">&#x1f3e0; 返回首页</a>
+            <span style="color:var(--text-dim);margin:0 10px;">|</span>
+            <a href="/register">&#x1f4dd; 注册账号</a>
+        </div>
+    </div>
+
+    <div class="online-bar" th:with="count=${@onlineCountListener.getCount()}">
+        &#x1f465; 当前在线：<span th:text="${count}">0</span> 人
+    </div>
+</div>
+
+<script>
+    function togglePassword(id) {
+        var el = document.getElementById(id);
+        el.type = el.type === 'password' ? 'text' : 'password';
+    }
+    function refreshCaptcha() {
+        document.getElementById("captchaImg").src = "/captcha?" + new Date().getTime();
+    }
+</script>
+</body>
+</html>

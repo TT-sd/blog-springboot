@@ -1,0 +1,26 @@
+<th:block th:fragment="pagination(pageBean, urlPrefix, categoryId, userId, keyword)">
+    <div class="pagination" th:if="${pageBean != null && pageBean.totalPages > 1}">
+        <th:block th:if="${pageBean.number > 0}">
+            <a th:href="@{${urlPrefix}(page=1, categoryId=${categoryId}, userId=${userId}, keyword=${keyword})}">首页</a>
+            <a th:href="@{${urlPrefix}(page=${pageBean.number}, categoryId=${categoryId}, userId=${userId}, keyword=${keyword})}">上一页</a>
+        </th:block>
+
+        <th:block th:each="i : ${#numbers.sequence(1, pageBean.totalPages)}">
+            <th:block th:if="${i == pageBean.number + 1}">
+                <span class="current" th:text="${i}">1</span>
+            </th:block>
+            <th:block th:unless="${i == pageBean.number + 1}">
+                <a th:href="@{${urlPrefix}(page=${i}, categoryId=${categoryId}, userId=${userId}, keyword=${keyword})}" th:text="${i}">1</a>
+            </th:block>
+        </th:block>
+
+        <th:block th:if="${pageBean.number + 1 < pageBean.totalPages}">
+            <a th:href="@{${urlPrefix}(page=${pageBean.number + 2}, categoryId=${categoryId}, userId=${userId}, keyword=${keyword})}">下一页</a>
+            <a th:href="@{${urlPrefix}(page=${pageBean.totalPages}, categoryId=${categoryId}, userId=${userId}, keyword=${keyword})}">末页</a>
+        </th:block>
+
+        <span style="margin-left:10px;color:var(--text-dim);font-size:13px;">
+            共 [[${pageBean.totalPages}]] 页，[[${pageBean.totalElements}]] 条
+        </span>
+    </div>
+</th:block>

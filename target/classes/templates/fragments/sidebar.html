@@ -1,0 +1,10 @@
+<th:block th:fragment="sidebar(categories, categoryId)">
+    <aside class="category-sidebar" th:if="${!#lists.isEmpty(categories)}" style="height:fit-content;position:sticky;top:100px;">
+        <h3>&#x1f4e1; 频道</h3>
+        <ul class="category-list">
+            <li th:each="cat : ${categories}" th:classappend="${cat.id == categoryId} ? 'active' : ''">
+                <a th:href="@{/articleList(categoryId=${cat.id})}" th:text="${cat.name}">Category</a>
+            </li>
+        </ul>
+    </aside>
+</th:block>

@@ -1,0 +1,18 @@
+<nav th:fragment="navbar">
+    <div class="logo">
+        <a href="/" style="text-decoration:none;color:inherit;">栈迹</a>
+    </div>
+    <div class="nav-links">
+        <a href="/articleList">档案库</a>
+        <th:block sec:authorize="!isAuthenticated()">
+            <a href="/login">登录</a>
+            <a href="/register">注册</a>
+        </th:block>
+        <th:block sec:authorize="isAuthenticated()">
+            <a href="/publishArticle">发布</a>
+            <a href="/userCenter">个人中心</a>
+            <a sec:authorize="hasAuthority('ROLE_ADMIN')" href="/admin">管理</a>
+            <a href="javascript:void(0);" onclick="if(confirm('确定要退出登录吗？'))window.location.href='/logout';" style="color:var(--accent-secondary);">退出</a>
+        </th:block>
+    </div>
+</nav>

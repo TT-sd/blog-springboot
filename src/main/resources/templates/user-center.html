@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>身份卡 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .center-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .avatar-container { text-align: center; margin: 24px 0; }
+        .avatar {
+            width: 130px; height: 130px; border-radius: 50%; object-fit: cover;
+            border: 3px solid var(--accent-primary); box-shadow: 0 4px 24px rgba(99,102,241,0.25);
+        }
+        .avatar-placeholder {
+            width: 130px; height: 130px; border-radius: 50%; margin: 0 auto;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3.5rem; color: white;
+        }
+        .upload-section {
+            background: rgba(255,255,255,0.02); padding: 18px; border-radius: var(--radius-md);
+            margin-top: 16px; border: 1px solid var(--glass-border);
+        }
+        .upload-section input[type="file"] { margin: 8px 0; width: 100%; }
+        .upload-btn { width: 100%; margin-top: 8px; }
+        .center-title { text-align: center; }
+        .info-row { display: flex; justify-content: space-between; padding: 8px 0; }
+        .info-label { color: var(--text-dim); }
+        .info-value { color: var(--text); font-weight: 500; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-weight: 500; font-size: 13px; }
+        .form-control { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.04); color: var(--text); font-size: 14px; box-sizing: border-box; }
+        .form-control:focus { outline: none; border-color: var(--accent-primary); }
+        
+        /* 文章管理样式 */
+        .article-section { margin-top: 30px; }
+        .article-item {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 12px;
+            transition: var(--transition);
+        }
+        .article-item:hover { border-color: var(--accent-primary); background: var(--glass-hover); }
+        .article-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; }
+        .article-title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+        .article-title a { color: inherit; text-decoration: none; }
+        .article-title a:hover { color: var(--accent-primary); }
+        .article-meta { font-size: 0.78rem; color: var(--text-dim); margin-top: 6px; }
+        .article-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .stat-badge {
+            display: inline-block; padding: 2px 10px; border-radius: 12px;
+            background: rgba(99,102,241,0.1); color: var(--accent-primary);
+            font-size: 0.82rem; margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="center-container">
+    <h1 class="center-title">&#x1f464; 身份卡</h1>
+
+    <div class="glass-card">
+        <p style="text-align:center;font-size:1.1rem;">
+            欢迎，<strong style="color:var(--accent-primary);" sec:authentication="name">user</strong>
+        </p>
+
+        <div class="info-row">
+            <span class="info-label">用户名</span>
+            <span class="info-value" sec:authentication="name">user</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">邮箱</span>
+            <span class="info-value" th:text="${user != null && user.email != null ? user.email : '—'}">email</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">注册时间</span>
+            <span class="info-value" th:text="${user != null ? #temporals.format(user.registerTime, 'yyyy-MM-dd HH:mm') : '—'}">time</span>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--glass-border);margin:20px 0;">
+
+        <h3 style="text-align:center;color:var(--text-muted);">&#x1f3de;&#xfe0f; 头像</h3>
+        <div class="avatar-container">
+            <th:block th:if="${user != null && user.avatar != null && !#strings.isEmpty(user.avatar)}">
+                <img class="avatar" th:src="@{'/uploads/' + ${user.avatar}}" alt="头像"><br><br>
+                <a th:href="@{'/uploads/' + ${user.avatar}}"
+                   download class="btn btn-secondary btn-sm">&#x1f4e5; 下载头像</a>
+            </th:block>
+            <th:block th:unless="${user != null && user.avatar != null && !#strings.isEmpty(user.avatar)}">
+                <div class="avatar-placeholder">&#x1f464;</div>
+                <p style="color:var(--text-dim);margin-top:12px;">暂未上传头像</p>
+            </th:block>
+        </div>
+
+        <div th:if="${uploadMsg != null}" class="message success" th:text="${uploadMsg}"></div>
+        <div th:if="${uploadError != null}" class="message error" th:text="${uploadError}"></div>
+
+        <div class="upload-section">
+            <h4 style="color:var(--text-muted);margin-bottom:10px;">&#x1f4e4; 上传新头像</h4>
+            <form th:action="@{/uploadAvatar}" method="post" enctype="multipart/form-data">
+                <input type="file" name="avatar" accept="image/jpeg,image/png,image/gif" required class="form-control"><br>
+                <button type="submit" class="btn btn-primary upload-btn">上传</button>
+            </form>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--glass-border);margin:20px 0;">
+        <h3 style="text-align:center;color:var(--text-muted);margin-bottom:12px;">&#x1f512; 修改密码</h3>
+        <div th:if="${passwordMsg != null}" class="message success" th:text="${passwordMsg}"></div>
+        <div th:if="${passwordError != null}" class="message error" th:text="${passwordError}"></div>
+        <form th:action="@{/changePassword}" method="post">
+            <div class="form-group">
+                <label>原密码</label>
+                <input type="password" name="oldPassword" placeholder="输入原密码" required class="form-control">
+            </div>
+            <div class="form-group">
+                <label>新密码</label>
+                <input type="password" name="newPassword" placeholder="输入新密码（至少6位）" required class="form-control">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">修改密码</button>
+        </form>
+
+        <div class="nav-links" style="justify-content:center;margin-top:20px;">
+            <a href="/">&#x1f3e0; 首页</a>
+            <a href="/articleList">&#x1f4da; 档案库</a>
+            <a href="/favorites">&#x2b50; 收藏</a>
+        </div>
+    </div>
+
+    <!-- 文章管理区域 -->
+    <div class="glass-card article-section">
+        <h2 style="text-align:center;color:var(--text-muted);margin-bottom:20px;">&#x1f4dd; 我的文章</h2>
+        
+        <div th:if="${articleCount > 0}" style="text-align:center;margin-bottom:16px;">
+            <span class="stat-badge">共 [[${articleCount}]] 篇文章</span>
+        </div>
+
+        <div th:if="${articlePage == null || #lists.isEmpty(articlePage.content)}" style="text-align:center;padding:40px;color:var(--text-dim);">
+            <p>&#x1f4ad; 暂无文章，去创作台写点什么吧</p>
+            <a href="/publishArticle" class="btn btn-primary" style="margin-top:12px;">&#x270f;&#xfe0f; 开始创作</a>
+        </div>
+
+        <th:block th:if="${articlePage != null && !#lists.isEmpty(articlePage.content)}">
+            <th:block th:each="article : ${articlePage.content}">
+                <div class="article-item">
+                    <div class="article-header">
+                        <div class="article-title">
+                            <a th:href="@{/articleDetail(id=${article.id})}" th:text="${article.title}">文章标题</a>
+                        </div>
+                    </div>
+                    <div class="article-meta">
+                        <span>&#x1f4c5; [[${#temporals.format(article.publishTime, 'yyyy-MM-dd HH:mm')}]]</span>
+                        &nbsp;|
+                        <span>&#x1f441; [[${article.readCount != null ? article.readCount : 0}]]</span>
+                        &nbsp;|
+                        <span>&#x1f4ac; [[${article.commentCount != null ? article.commentCount : 0}]]</span>
+                        &nbsp;|
+                        <span>&#x2764; [[${article.likeCount != null ? article.likeCount : 0}]]</span>
+                    </div>
+                    <div class="article-actions">
+                        <a th:href="@{/publishArticle(id=${article.id})}" class="btn btn-primary btn-sm">&#x270f;&#xfe0f; 编辑</a>
+                        <form method="post" th:action="@{/articleManage}" style="display:inline;" onsubmit="return confirm('确定要删除这篇文章吗？');">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" th:value="${article.id}">
+                            <button type="submit" class="btn btn-danger btn-sm">&#x1f5d1;&#xfe0f; 删除</button>
+                        </form>
+                    </div>
+                </div>
+            </th:block>
+
+            <!-- 分页 -->
+            <div th:if="${articlePage.totalPages > 1}" style="margin-top:20px;text-align:center;">
+                <th:block th:if="${articlePage.number > 0}">
+                    <a th:href="@{/userCenter(page=0)}" class="btn btn-secondary btn-sm">首页</a>
+                    <a th:href="@{/userCenter(page=${articlePage.number - 1})}" class="btn btn-secondary btn-sm">上一页</a>
+                </th:block>
+                
+                <th:block th:each="i : ${#numbers.sequence(0, articlePage.totalPages - 1)}">
+                    <th:block th:if="${i == articlePage.number}">
+                        <span class="btn btn-primary btn-sm" style="cursor:default;">[[${i + 1}]]</span>
+                    </th:block>
+                    <th:block th:unless="${i == articlePage.number}">
+                        <a th:href="@{/userCenter(page=${i})}" class="btn btn-secondary btn-sm">[[${i + 1}]]</a>
+                    </th:block>
+                </th:block>
+                
+                <th:block th:if="${articlePage.number + 1 < articlePage.totalPages}">
+                    <a th:href="@{/userCenter(page=${articlePage.number + 1})}" class="btn btn-secondary btn-sm">下一页</a>
+                    <a th:href="@{/userCenter(page=${articlePage.totalPages - 1})}" class="btn btn-secondary btn-sm">末页</a>
+                </th:block>
+                
+                <span style="margin-left:10px;color:var(--text-dim);font-size:13px;">
+                    共 [[${articlePage.totalPages}]] 页
+                </span>
+            </div>
+        </th:block>
+    </div>
+
+    <div class="online-bar" th:with="count=${@onlineCountListener.getCount()}">
+        &#x1f465; 当前在线：<span th:text="${count}">0</span> 人
+    </div>
+</div>
+
+</body>
+</html>

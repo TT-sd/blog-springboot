@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创作台 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <!-- Summernote 富文本编辑器 -->
+    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+    <style>
+        .publish-container { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+        .form-group { margin-bottom: 22px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-weight: 500; font-size: 14px; }
+        .form-actions { display: flex; gap: 12px; align-items: center; }
+        
+        /* Summernote 编辑器样式调整 */
+        .note-editor {
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: var(--radius-sm) !important;
+        }
+        .note-toolbar {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+        }
+        .note-btn {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: var(--glass-border) !important;
+            color: var(--text) !important;
+        }
+        .note-btn:hover {
+            background: rgba(99, 102, 241, 0.2) !important;
+        }
+        .note-editable {
+            color: var(--text) !important;
+            min-height: 400px !important;
+        }
+        .note-statusbar {
+            background: rgba(0, 0, 0, 0.1) !important;
+        }
+        .note-modal-content {
+            background: #1a1a2e !important;
+            border: 1px solid var(--glass-border) !important;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+        }
+        .note-modal-backdrop {
+            background: rgba(0, 0, 0, 0.7) !important;
+        }
+        .note-form-label {
+            color: var(--text) !important;
+            font-weight: 500;
+        }
+        .note-input {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid var(--glass-border) !important;
+            color: var(--text) !important;
+            padding: 8px 12px !important;
+        }
+        .note-input:focus {
+            background: rgba(255, 255, 255, 0.12) !important;
+            border-color: var(--accent-primary) !important;
+            outline: none !important;
+        }
+        /* 对话框按钮样式 */
+        .note-modal-content .btn-default {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: var(--text) !important;
+            border: 1px solid var(--glass-border) !important;
+            padding: 6px 16px !important;
+            border-radius: var(--radius-sm) !important;
+        }
+        .note-modal-content .btn-default:hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+        }
+        .note-modal-content .btn-primary {
+            background: var(--accent-primary) !important;
+            color: white !important;
+            border: none !important;
+        }
+        .note-modal-content .btn-primary:hover {
+            background: #4f46e5 !important;
+        }
+        /* 对话框标题 */
+        .note-modal-header {
+            border-bottom: 1px solid var(--glass-border) !important;
+            background: rgba(99, 102, 241, 0.1) !important;
+        }
+        .note-modal-title {
+            color: var(--text) !important;
+            font-weight: 600;
+        }
+        /* 对话框关闭按钮 */
+        .note-modal-header .close {
+            color: var(--text) !important;
+            opacity: 0.7 !important;
+            font-size: 28px !important;
+            font-weight: bold !important;
+            line-height: 1 !important;
+            cursor: pointer !important;
+            position: relative !important;
+            z-index: 9999 !important;
+            display: block !important;
+            visibility: visible !important;
+            float: right !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            text-shadow: none !important;
+        }
+        .note-modal-header .close:hover,
+        .note-modal-header .close:focus {
+            opacity: 1 !important;
+            color: var(--accent-primary) !important;
+            text-decoration: none !important;
+        }
+        /* 对话框主体 */
+        .note-modal-body {
+            padding: 20px !important;
+        }
+        /* 对话框底部 */
+        .note-modal-footer {
+            border-top: 1px solid var(--glass-border) !important;
+            padding: 12px 20px !important;
+        }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="publish-container">
+    <h1>&#x270f;&#xfe0f; 创作台</h1>
+
+    <div class="glass-card">
+        <div th:replace="~{fragments/message :: message}"></div>
+
+        <form th:action="@{/publishArticle}" method="post" id="articleForm">
+            <input type="hidden" name="id" th:value="${article != null ? article.id : ''}">
+
+            <div class="form-group">
+                <label for="title">文章标题</label>
+                <input type="text" id="title" name="title" required placeholder="给你的作品起个名字"
+                       th:value="${article != null ? article.title : ''}">
+            </div>
+            <div class="form-group">
+                <label for="categoryId">频道</label>
+                <select id="categoryId" name="categoryId">
+                    <option value="">选择频道</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}"
+                            th:text="${cat.name}"
+                            th:selected="${article != null && article.category != null && article.category.id == cat.id}">Category</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="content">内容（支持图文混排）</label>
+                <textarea id="content" name="content" required th:text="${article != null ? article.content : ''}"></textarea>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 8px;">
+                    💡 提示：点击工具栏的图片图标可以上传图片，支持拖拽图片到编辑器中
+                </p>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg" th:text="${article != null ? '保存修改' : '发布作品'}">发布作品</button>
+                <a href="/articleList" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="online-bar" th:with="count=${@onlineCountListener.getCount()}">
+        &#x1f465; 当前在线：<span th:text="${count}">0</span> 人
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- Summernote -->
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-zh-CN.min.js"></script>
+<!-- jQuery Toast -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jquery-toast-plugin/1.3.2/jquery.toast.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-toast-plugin/1.3.2/jquery.toast.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    $('#content').summernote({
+        placeholder: '写下你的想法...支持文字、图片、格式化的内容',
+        tabsize: 2,
+        height: 500,
+        lang: 'zh-CN',
+        toolbar: [
+            ['style', ['style']],
+            ['font', ['bold', 'underline', 'clear']],
+            ['color', ['color']],
+            ['para', ['ul', 'ol', 'paragraph']],
+            ['table', ['table']],
+            ['insert', ['link', 'picture', 'video']],
+            ['view', ['fullscreen', 'codeview', 'help']]
+        ],
+        // 链接对话框配置
+        linkDialogShow: true,
+        callbacks: {
+            onImageUpload: function(files) {
+                uploadImage(files[0], this);
+            },
+            // 对话框隐藏后的处理 - 确保状态重置
+            onDialogHidden: function(event) {
+                // 清理可能残留的遮罩层（对话框本身保留在 DOM 中供复用，不能 remove）
+                setTimeout(function() {
+                    $('.note-modal-backdrop').remove();
+                }, 100);
+            },
+            // 对话框显示时的处理
+            onDialogShown: function(event) {
+                const dialog = $(event.target);
+
+                // 为链接对话框添加自定义取消按钮（X按钮和ESC由Summernote原生处理）
+                if (dialog.hasClass('note-link-dialog')) {
+                    const footer = dialog.find('.modal-footer');
+                    if (footer.length > 0 && footer.find('.btn-cancel-link').length === 0) {
+                        const cancelBtn = $('<button type="button" class="btn btn-default btn-cancel-link" style="margin-right:8px;">取消</button>');
+                        cancelBtn.on('click', function() {
+                            dialog.data('modal').hide();
+                        });
+                        footer.prepend(cancelBtn);
+                    }
+                }
+
+                // 为视频对话框添加自定义取消按钮
+                if (dialog.hasClass('note-video-dialog')) {
+                    const footer = dialog.find('.modal-footer');
+                    if (footer.length > 0 && footer.find('.btn-cancel-video').length === 0) {
+                        const cancelBtn = $('<button type="button" class="btn btn-default btn-cancel-video" style="margin-right:8px;">取消</button>');
+                        cancelBtn.on('click', function() {
+                            dialog.data('modal').hide();
+                        });
+                        footer.prepend(cancelBtn);
+                    }
+                }
+            }
+        },
+        // 自定义按钮图标
+        icons: {
+            align: 'note-icon-align',
+            alignCenter: 'note-icon-align-center',
+            alignJustifyFull: 'note-icon-align-justify',
+            alignLeft: 'note-icon-align-left',
+            alignRight: 'note-icon-align-right',
+            indent: 'note-icon-align-indent',
+            outdent: 'note-icon-align-outdent',
+            arrowsAlt: 'note-icon-arrows-alt',
+            bold: 'note-icon-bold',
+            caret: 'note-icon-caret',
+            circle: 'note-icon-circle',
+            close: 'note-icon-close',
+            code: 'note-icon-code',
+            eraser: 'note-icon-eraser',
+            font: 'note-icon-font',
+            frame: 'note-icon-frame',
+            italic: 'note-icon-italic',
+            link: 'note-icon-link',
+            magic: 'note-icon-magic',
+            menuCheck: 'note-icon-check',
+            minus: 'note-icon-minus',
+            orderedlist: 'note-icon-orderedlist',
+            pencil: 'note-icon-pencil',
+            picture: 'note-icon-picture',
+            question: 'note-icon-question',
+            redo: 'note-icon-redo',
+            square: 'note-icon-square',
+            strikethrough: 'note-icon-strikethrough',
+            subscript: 'note-icon-subscript',
+            superscript: 'note-icon-superscript',
+            table: 'note-icon-table',
+            textHeight: 'note-icon-text-height',
+            trash: 'note-icon-trash',
+            underline: 'note-icon-underline',
+            undo: 'note-icon-undo',
+            unorderedlist: 'note-icon-unorderedlist',
+            video: 'note-icon-video'
+        }
+    });
+    
+    // 图片上传函数
+    function uploadImage(file, editor) {
+        // 验证文件大小
+        if (file.size > 2 * 1024 * 1024) {
+            $.toast({
+                heading: '错误',
+                text: '图片大小不能超过2MB',
+                showHideTransition: 'fade',
+                icon: 'error',
+                hideAfter: 3000,
+                stack: 5,
+                position: 'top-right'
+            });
+            return;
+        }
+        
+        // 验证文件类型
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            $.toast({
+                heading: '错误',
+                text: '只支持 JPG、PNG、GIF、WebP 格式的图片',
+                showHideTransition: 'fade',
+                icon: 'error',
+                hideAfter: 3000,
+                stack: 5,
+                position: 'top-right'
+            });
+            return;
+        }
+        
+        // 显示加载提示
+        $.toast({
+            heading: '提示',
+            text: '正在上传图片...',
+            showHideTransition: 'fade',
+            icon: 'info',
+            hideAfter: 2000,
+            stack: 5,
+            position: 'top-right'
+        });
+        
+        const formData = new FormData();
+        formData.append('image', file);
+        
+        $.ajax({
+            url: '/uploadArticleImage',
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            beforeSend: function() {
+                // 可以添加 loading 状态
+            },
+            success: function(response) {
+                if (response.success) {
+                    // 插入图片到编辑器
+                    $(editor).summernote('insertImage', response.url, function($image) {
+                        $image.css('max-width', '100%');
+                        $image.css('height', 'auto');
+                    });
+                    
+                    // 显示成功提示
+                    $.toast({
+                        heading: '成功',
+                        text: '图片上传成功！',
+                        showHideTransition: 'slide',
+                        icon: 'success',
+                        hideAfter: 2000,
+                        stack: 5,
+                        position: 'top-right'
+                    });
+                } else {
+                    // 显示错误提示
+                    $.toast({
+                        heading: '错误',
+                        text: '上传失败: ' + response.message,
+                        showHideTransition: 'fade',
+                        icon: 'error',
+                        hideAfter: 3000,
+                        stack: 5,
+                        position: 'top-right'
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                // 显示错误提示
+                $.toast({
+                    heading: '错误',
+                    text: '上传失败，请稍后重试',
+                    showHideTransition: 'fade',
+                    icon: 'error',
+                    hideAfter: 3000,
+                    stack: 5,
+                    position: 'top-right'
+                });
+                console.error('Upload error:', error);
+            }
+        });
+    }
+    
+    // 表单提交前同步编辑器内容
+    $('#articleForm').on('submit', function() {
+        var content = $('#content').summernote('code');
+        
+        // 验证内容不为空
+        if ($('#content').summernote('isEmpty')) {
+            $.toast({
+                heading: '警告',
+                text: '文章内容不能为空！',
+                showHideTransition: 'fade',
+                icon: 'warning',
+                hideAfter: 2000,
+                stack: 5,
+                position: 'top-right'
+            });
+            return false;
+        }
+        
+        $('#content').val(content);
+        
+        // 显示提交中提示
+        $.toast({
+            heading: '提示',
+            text: '正在发布文章...',
+            showHideTransition: 'fade',
+            icon: 'info',
+            hideAfter: false,
+            stack: 5,
+            position: 'top-right'
+        });
+    });
+    
+    // 点击遮罩层关闭对话框
+    $(document).on('click', '.note-modal-backdrop', function() {
+        const activeModal = $('.note-modal.open');
+        if (activeModal.length > 0) {
+            activeModal.data('modal').hide();
+        }
+    });
+    
+    // 键盘快捷键提示
+    $(document).on('keydown', function(e) {
+        // ESC 键关闭对话框
+        if (e.key === 'Escape' || e.which === 27) {
+            const activeModal = $('.note-modal.open');
+            if (activeModal.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                activeModal.data('modal').hide();
+            }
+        }
+        
+        // Ctrl+S 保存草稿（可选功能）
+        if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            $.toast({
+                heading: '提示',
+                text: '自动保存功能开发中...',
+                showHideTransition: 'fade',
+                icon: 'info',
+                hideAfter: 2000,
+                stack: 5,
+                position: 'top-right'
+            });
+        }
+    });
+});
+</script>
+
+</body>
+</html>

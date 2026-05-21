@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>控制台 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .admin-container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .admin-header { color: var(--text-dim); margin-bottom: 20px; text-align: center; }
+        .admin-header strong { color: var(--accent-primary); }
+
+        .tab-nav {
+            display: flex; gap: 0; margin-bottom: 24px;
+            background: var(--glass); border-radius: 14px; overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+        .tab-nav a {
+            flex: 1; text-align: center; padding: 13px 10px;
+            font-size: 13px; font-weight: 500; color: var(--text-dim);
+            text-decoration: none; transition: var(--transition);
+            border-bottom: 3px solid transparent;
+        }
+        .tab-nav a:hover { color: var(--text); background: var(--glass-hover); }
+        .tab-nav a.active {
+            color: var(--accent-primary); font-weight: 700;
+            border-bottom-color: var(--accent-primary); background: rgba(99,102,241,0.08);
+        }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 22px; text-align: center;
+        }
+        .stat-number { font-size: 2.5rem; color: var(--accent-primary); font-weight: 700; line-height: 1.1; }
+        .stat-label { color: var(--text-dim); margin-top: 4px; font-size: 0.85rem; }
+
+        .data-table {
+            width: 100%; border-collapse: collapse; margin-top: 8px;
+        }
+        .data-table th {
+            background: rgba(99,102,241,0.12); color: var(--accent-primary); padding: 10px 14px;
+            text-align: left; font-weight: 600; font-size: 12px;
+        }
+        .data-table td {
+            padding: 10px 14px; border-bottom: 1px solid var(--glass-border);
+            color: var(--text-muted); font-size: 13px;
+        }
+        .data-table tr:hover td { background: var(--glass-hover); }
+        .data-table .actions { white-space: nowrap; text-align: right; }
+        .data-table .actions .btn { padding: 4px 12px; font-size: 11px; }
+        .data-table .actions form { display: inline; }
+        .empty-row td { text-align: center; color: var(--text-dim); padding: 30px; }
+
+        .role-form {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+            margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--glass-border);
+        }
+        .role-form input { flex: 1; min-width: 150px; }
+        .role-form select { width: auto; min-width: 120px; }
+
+        .category-form {
+            display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;
+            margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--glass-border);
+        }
+        .category-form .form-field { display: flex; flex-direction: column; gap: 5px; }
+        .category-form .form-field label { font-size: 12px; font-weight: 500; color: var(--text-dim); }
+        .form-field-name { width: 170px; }
+        .form-field-desc { flex: 1; min-width: 200px; }
+        .form-field-desc input { width: 100%; }
+
+        .comment-content { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+
+        .role-badge { padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .role-badge.admin { background: rgba(99,102,241,0.2); color: var(--accent-primary); }
+        .role-badge.user { background: rgba(148,163,184,0.15); color: var(--text-dim); }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="admin-container">
+    <h1>&#x1f6e1;&#xfe0f; 控制台</h1>
+    <p class="admin-header">管理员 <strong sec:authentication="name">admin</strong></p>
+
+    <div th:if="${adminMsg != null}" class="message success" th:text="${adminMsg}"></div>
+    <div th:if="${adminError != null}" class="message error" th:text="${adminError}"></div>
+
+    <div class="tab-nav">
+        <a href="/admin" th:classappend="${currentTab == 'overview'} ? 'active'">&#x1f4ca; 概览</a>
+        <a href="/admin?tab=users" th:classappend="${currentTab == 'users'} ? 'active'">&#x1f465; 用户</a>
+        <a href="/admin?tab=articles" th:classappend="${currentTab == 'articles'} ? 'active'">&#x1f4dd; 文章</a>
+        <a href="/admin?tab=comments" th:classappend="${currentTab == 'comments'} ? 'active'">&#x1f4ac; 评论</a>
+    </div>
+
+    <!-- ==================== 概览 ==================== -->
+    <th:block th:if="${currentTab == 'overview'}">
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-number" th:text="${articleCount}">0</div>
+                <div class="stat-label">文章</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${userCount}">0</div>
+                <div class="stat-label">用户</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${commentCount}">0</div>
+                <div class="stat-label">评论</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${@onlineCountListener.getCount()}">0</div>
+                <div class="stat-label">在线</div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 class="section-title">&#x1f465; 用户</h3>
+            <th:block th:if="${!#lists.isEmpty(users)}">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>注册时间</th></tr></thead>
+                    <tbody>
+                        <tr th:each="u : ${users}">
+                            <td th:text="${u.id}">1</td>
+                            <td><strong th:text="${u.username}">user</strong></td>
+                            <td style="color:var(--text-dim);" th:text="${u.email != null ? u.email : '—'}">email</td>
+                            <td>
+                                <span th:class="'role-badge ' + ${u.role == 'admin' ? 'admin' : 'user'}"
+                                      th:text="${u.role}">role</span>
+                            </td>
+                            <td style="color:var(--text-dim);font-size:11px;" th:text="${#temporals.format(u.registerTime, 'yyyy-MM-dd HH:mm')}">time</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </th:block>
+            <p th:unless="${!#lists.isEmpty(users)}" style="color:var(--text-dim);text-align:center;padding:20px;">暂无用户</p>
+
+            <form th:action="@{/admin}" method="post" class="role-form">
+                <input type="hidden" name="action" value="setRole">
+                <input type="text" name="username" placeholder="输入用户名" required>
+                <select name="role" required>
+                    <option value="user">普通用户</option>
+                    <option value="admin">管理员</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">设置角色</button>
+            </form>
+            <p style="color:var(--text-dim);font-size:11px;margin-top:6px;">完整管理请切换到「用户」标签页</p>
+        </div>
+
+        <div class="glass-card">
+            <h3 class="section-title">&#x1f4c2; 分类</h3>
+            <table class="data-table">
+                <thead><tr><th>名称</th><th>描述</th><th style="text-align:center;width:70px;">文章数</th><th style="text-align:right;width:150px;">操作</th></tr></thead>
+                <tbody>
+                    <th:block th:if="${!#lists.isEmpty(categories)}">
+                        <tr th:each="cat : ${categories}">
+                            <td><strong th:text="${cat.name}">name</strong></td>
+                            <td style="color:var(--text-dim);" th:text="${cat.description != null && !#strings.isEmpty(cat.description) ? cat.description : '—'}">desc</td>
+                            <td style="text-align:center;color:var(--accent-primary);font-weight:600;" th:text="${categoryArticleCounts[cat.id] != null ? categoryArticleCounts[cat.id] : 0}">0</td>
+                            <td class="actions">
+                                <button type="button" class="btn btn-secondary btn-sm"
+                                        th:attr="data-id=${cat.id},data-name=${cat.name},data-desc=${cat.description}"
+                                        onclick="editCategory(this)">&#x270f;&#xfe0f;</button>
+                                <form method="post" th:action="@{/admin}" style="display:inline;"
+                                      onsubmit="return confirm('确定删除分类「' + this.querySelector('input[name=name]').value + '」？');">
+                                    <input type="hidden" name="action" value="deleteCategory">
+                                    <input type="hidden" name="id" th:value="${cat.id}">
+                                    <input type="hidden" name="name" th:value="${cat.name}">
+                                    <button type="submit" class="btn btn-danger btn-sm">&#x1f5d1;&#xfe0f;</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </th:block>
+                    <tr th:unless="${!#lists.isEmpty(categories)}">
+                        <td colspan="4" class="empty-row">暂无分类</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <form class="category-form" method="post" th:action="@{/admin}" id="categoryForm">
+                <input type="hidden" name="action" value="addCategory" id="categoryAction">
+                <input type="hidden" name="id" value="" id="categoryId">
+                <input type="hidden" name="tab" value="overview">
+                <div class="form-field form-field-name">
+                    <label for="categoryName">名称 *</label>
+                    <input type="text" id="categoryName" name="name" placeholder="例如: Java" required>
+                </div>
+                <div class="form-field form-field-desc">
+                    <label for="categoryDesc">描述</label>
+                    <input type="text" id="categoryDesc" name="description" placeholder="简要描述">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm" id="categorySubmitBtn">&#x2795; 添加</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="categoryCancelBtn"
+                        style="display:none;" onclick="resetCategoryForm()">取消</button>
+            </form>
+        </div>
+    </th:block>
+
+    <!-- ==================== 用户管理 ==================== -->
+    <th:block th:if="${currentTab == 'users'}">
+        <div class="glass-card">
+            <h3 class="section-title">&#x1f465; 用户列表</h3>
+            <th:block th:if="${!#lists.isEmpty(users)}">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>注册时间</th><th style="text-align:right;width:100px;">操作</th></tr></thead>
+                    <tbody>
+                        <tr th:each="u : ${users}">
+                            <td th:text="${u.id}">1</td>
+                            <td><strong th:text="${u.username}">user</strong></td>
+                            <td style="color:var(--text-dim);" th:text="${u.email != null ? u.email : '—'}">email</td>
+                            <td>
+                                <span th:class="'role-badge ' + ${u.role == 'admin' ? 'admin' : 'user'}"
+                                      th:text="${u.role}">role</span>
+                            </td>
+                            <td style="color:var(--text-dim);font-size:11px;" th:text="${#temporals.format(u.registerTime, 'yyyy-MM-dd HH:mm')}">time</td>
+                            <td class="actions">
+                                <th:block th:if="${u.username != #authentication.name}">
+                                    <form method="post" th:action="@{/admin}"
+                                          onsubmit="return confirm('确定删除用户「' + this.querySelector('input[name=username]').value + '」？其文章和评论也将被删除。');">
+                                        <input type="hidden" name="action" value="deleteUser">
+                                        <input type="hidden" name="id" th:value="${u.id}">
+                                        <input type="hidden" name="username" th:value="${u.username}">
+                                        <input type="hidden" name="tab" value="users">
+                                        <button type="submit" class="btn btn-danger btn-sm">&#x1f5d1;&#xfe0f;</button>
+                                    </form>
+                                </th:block>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </th:block>
+            <p th:unless="${!#lists.isEmpty(users)}" style="color:var(--text-dim);text-align:center;padding:30px;">暂无用户</p>
+
+            <form th:action="@{/admin}" method="post" class="role-form">
+                <input type="hidden" name="action" value="setRole">
+                <input type="hidden" name="tab" value="users">
+                <input type="text" name="username" placeholder="用户名" required>
+                <select name="role" required>
+                    <option value="user">普通用户</option>
+                    <option value="admin">管理员</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">修改角色</button>
+            </form>
+        </div>
+    </th:block>
+
+    <!-- ==================== 文章管理 ==================== -->
+    <th:block th:if="${currentTab == 'articles'}">
+        <div class="glass-card">
+            <h3 class="section-title">&#x1f4dd; 文章列表</h3>
+            <th:block th:if="${pageBean != null && !#lists.isEmpty(pageBean.content)}">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>标题</th><th>作者</th><th>阅读</th><th>评论</th><th>发布时间</th><th style="text-align:right;width:80px;">操作</th></tr></thead>
+                    <tbody>
+                        <tr th:each="a : ${pageBean.content}">
+                            <td th:text="${a.id}">1</td>
+                            <td>
+                                <a th:href="@{/articleDetail(id=${a.id})}" style="color:var(--accent-primary);"
+                                   th:text="${#strings.length(a.title) > 28 ? #strings.substring(a.title, 0, 28) + '...' : a.title}">Title</a>
+                            </td>
+                            <td style="color:var(--text-dim);" th:text="${a.authorName}">Author</td>
+                            <td style="text-align:center;" th:text="${a.readCount}">0</td>
+                            <td style="text-align:center;" th:text="${a.commentCount}">0</td>
+                            <td style="color:var(--text-dim);font-size:11px;" th:text="${#temporals.format(a.publishTime, 'yyyy-MM-dd HH:mm')}">time</td>
+                            <td class="actions">
+                                <form method="post" th:action="@{/admin}"
+                                      onsubmit="return confirm('确定删除文章「' + this.querySelector('input[name=title]').value + '」？相关评论也将被删除。');">
+                                    <input type="hidden" name="action" value="deleteArticle">
+                                    <input type="hidden" name="id" th:value="${a.id}">
+                                    <input type="hidden" name="title" th:value="${a.title}">
+                                    <input type="hidden" name="tab" value="articles">
+                                    <button type="submit" class="btn btn-danger btn-sm">&#x1f5d1;&#xfe0f;</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <th:block th:if="${pageBean.totalPages > 1}">
+                    <div class="pagination" style="margin-top:18px;text-align:center;">
+                        <a th:if="${pageBean.number > 0}"
+                           th:href="@{/admin(tab='articles',page=${pageBean.number})}">&#x25c0;</a>
+
+                        <th:block th:each="i : ${#numbers.sequence(1, pageBean.totalPages)}">
+                            <span th:if="${i == pageBean.number + 1}" class="current" th:text="${i}">1</span>
+                            <a th:unless="${i == pageBean.number + 1}"
+                               th:href="@{/admin(tab='articles',page=${i})}" th:text="${i}">1</a>
+                        </th:block>
+
+                        <a th:if="${pageBean.number + 1 < pageBean.totalPages}"
+                           th:href="@{/admin(tab='articles',page=${pageBean.number + 2})}">&#x25b6;</a>
+
+                        <span style="margin-left:10px;color:var(--text-dim);font-size:12px;">
+                            共 <span th:text="${pageBean.totalElements}">0</span> 篇
+                        </span>
+                    </div>
+                </th:block>
+            </th:block>
+            <p th:unless="${pageBean != null && !#lists.isEmpty(pageBean.content)}"
+               style="color:var(--text-dim);text-align:center;padding:30px;">暂无文章</p>
+        </div>
+    </th:block>
+
+    <!-- ==================== 评论管理 ==================== -->
+    <th:block th:if="${currentTab == 'comments'}">
+        <div class="glass-card">
+            <h3 class="section-title">&#x1f4ac; 评论列表</h3>
+            <th:block th:if="${pageBean != null && !#lists.isEmpty(pageBean.content)}">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>评论者</th><th>内容</th><th>所属文章</th><th>时间</th><th style="text-align:right;width:80px;">操作</th></tr></thead>
+                    <tbody>
+                        <tr th:each="c : ${pageBean.content}">
+                            <td th:text="${c.id}">1</td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <img th:src="${c.user != null && c.user.avatar != null && !#strings.isEmpty(c.user.avatar) ? c.user.avatar : '/images/default-avatar.svg'}" 
+                                         alt="头像" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid var(--glass-border);">
+                                    <strong th:text="${c.username}">user</strong>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="comment-content"
+                                      th:title="${c.content}"
+                                      th:text="${#strings.length(c.content) > 40 ? #strings.substring(c.content, 0, 40) + '...' : c.content}">content</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/articleDetail(id=${c.articleId})}" style="color:var(--accent-primary);font-size:12px;"
+                                   th:text="${#strings.length(c.articleTitle) > 20 ? #strings.substring(c.articleTitle, 0, 20) + '...' : c.articleTitle}">Title</a>
+                            </td>
+                            <td style="color:var(--text-dim);font-size:11px;" th:text="${#temporals.format(c.commentTime, 'yyyy-MM-dd HH:mm')}">time</td>
+                            <td class="actions">
+                                <form method="post" th:action="@{/admin}"
+                                      onsubmit="return confirm('确定删除该评论？');">
+                                    <input type="hidden" name="action" value="deleteComment">
+                                    <input type="hidden" name="id" th:value="${c.id}">
+                                    <input type="hidden" name="tab" value="comments">
+                                    <button type="submit" class="btn btn-danger btn-sm">&#x1f5d1;&#xfe0f;</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <th:block th:if="${pageBean.totalPages > 1}">
+                    <div class="pagination" style="margin-top:18px;text-align:center;">
+                        <a th:if="${pageBean.number > 0}"
+                           th:href="@{/admin(tab='comments',page=${pageBean.number})}">&#x25c0;</a>
+
+                        <th:block th:each="i : ${#numbers.sequence(1, pageBean.totalPages)}">
+                            <span th:if="${i == pageBean.number + 1}" class="current" th:text="${i}">1</span>
+                            <a th:unless="${i == pageBean.number + 1}"
+                               th:href="@{/admin(tab='comments',page=${i})}" th:text="${i}">1</a>
+                        </th:block>
+
+                        <a th:if="${pageBean.number + 1 < pageBean.totalPages}"
+                           th:href="@{/admin(tab='comments',page=${pageBean.number + 2})}">&#x25b6;</a>
+
+                        <span style="margin-left:10px;color:var(--text-dim);font-size:12px;">
+                            共 <span th:text="${pageBean.totalElements}">0</span> 条
+                        </span>
+                    </div>
+                </th:block>
+            </th:block>
+            <p th:unless="${pageBean != null && !#lists.isEmpty(pageBean.content)}"
+               style="color:var(--text-dim);text-align:center;padding:30px;">暂无评论</p>
+        </div>
+    </th:block>
+
+    <div class="nav-links" style="justify-content:center;margin-top:28px;">
+        <a href="/">&#x1f3e0; 返回首页</a>
+        <a href="/articleList">&#x1f4da; 档案库</a>
+    </div>
+</div>
+
+<script>
+    function editCategory(btn) {
+        document.getElementById('categoryAction').value = 'editCategory';
+        document.getElementById('categoryId').value = btn.getAttribute('data-id');
+        document.getElementById('categoryName').value = btn.getAttribute('data-name');
+        document.getElementById('categoryDesc').value = btn.getAttribute('data-desc') || '';
+        document.getElementById('categorySubmitBtn').textContent = '💾 保存';
+        document.getElementById('categoryCancelBtn').style.display = 'inline-flex';
+        document.getElementById('categoryName').focus();
+    }
+    function resetCategoryForm() {
+        document.getElementById('categoryAction').value = 'addCategory';
+        document.getElementById('categoryId').value = '';
+        document.getElementById('categoryName').value = '';
+        document.getElementById('categoryDesc').value = '';
+        document.getElementById('categorySubmitBtn').textContent = '➕ 添加';
+        document.getElementById('categoryCancelBtn').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>

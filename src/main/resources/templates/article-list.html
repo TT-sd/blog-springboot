@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>档案库 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .page-layout { display: grid; grid-template-columns: 1fr 240px; gap: 24px; }
+        @media (max-width: 900px) { .page-layout { grid-template-columns: 1fr; } }
+        .blog-post {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg); margin-bottom: 16px;
+            transition: 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden;
+        }
+        .blog-post:hover { transform: scale(1.01); border-color: var(--accent-primary); background: var(--glass-hover); }
+        .blog-post .post-body { padding: 22px 26px; }
+        .blog-post h3 { font-size: 1.15rem; margin-bottom: 6px; }
+        .blog-post h3 a { color: var(--text); text-decoration: none; }
+        .blog-post h3 a:hover { color: var(--accent-primary); }
+        .blog-post .excerpt {
+            color: var(--text-muted); font-size: 0.85rem;
+            margin: 10px 0 14px; line-height: 1.6;
+        }
+        .blog-post .post-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.78rem; color: var(--text-dim);
+        }
+        .author-info { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+        .author-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--glass-border); }
+        .author-name { font-size: 0.85rem; color: var(--text-muted); }
+        
+        /* 搜索框样式 */
+        .search-box {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .search-form {
+            display: flex;
+            gap: 10px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .search-btn {
+            padding: 10px 24px;
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .search-btn:hover {
+            background: #4f46e5;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+        }
+        .search-tip {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="container">
+    <h1>&#x1f4da; 档案库</h1>
+
+    <div th:replace="~{fragments/message :: message}"></div>
+
+    <!-- 搜索框 -->
+    <div class="search-box">
+        <form action="/articleList" method="get" class="search-form">
+            <input type="text" 
+                   name="keyword" 
+                   class="search-input" 
+                   placeholder="搜索文章标题或内容..." 
+                   th:value="${keyword != null ? keyword : ''}"
+                   autocomplete="off">
+            <button type="submit" class="search-btn">&#x1f50d; 搜索</button>
+        </form>
+        <div class="search-tip" th:if="${keyword != null && !keyword.trim().isEmpty()}">
+            搜索结果：找到 <strong th:text="${pageBean.totalElements}">0</strong> 篇文章
+            <a href="/articleList" style="color:var(--accent-primary);margin-left:10px;">清除搜索</a>
+        </div>
+    </div>
+
+    <div class="filter-bar" th:if="${currentCategory != null}">
+        &#x1f4c2; 当前频道：<strong th:text="${currentCategory.name}">Category</strong>
+        <a href="/articleList">&#x2715; 清除筛选</a>
+    </div>
+
+    <div class="page-layout">
+        <div class="main-content">
+            <th:block th:if="${pageBean == null || #lists.isEmpty(pageBean.content)}">
+                <div class="glass-card" style="text-align:center;padding:60px 20px;color:var(--text-dim);">
+                    <th:block th:if="${currentCategory != null}">
+                        <h3 style="color:var(--text-muted);">该频道下暂无文章</h3>
+                        <p style="margin-top:10px;"><a href="/articleList" style="color:var(--accent-primary);">查看全部文章</a></p>
+                    </th:block>
+                    <th:block th:unless="${currentCategory != null}">
+                        <h3 style="color:var(--text-muted);">暂无文章</h3>
+                        <p style="margin-top:10px;">登录后即可开始创作</p>
+                    </th:block>
+                </div>
+            </th:block>
+
+            <th:block th:each="article : ${pageBean.content}">
+                <article class="blog-post">
+                    <div class="post-body">
+                        <span class="tag">TECH</span>
+                        <h3><a th:href="@{/articleDetail(id=${article.id})}" th:text="${article.title}">Title</a></h3>
+                        <p class="excerpt">
+                            <th:block th:if="${article.content != null}">
+                                [[${article.excerpt}]]
+                            </th:block>
+                            <th:block th:unless="${article.content != null}">暂无内容</th:block>
+                        </p>
+                        <div class="author-info">
+                            <img th:src="${article.author != null && article.author.avatar != null && !#strings.isEmpty(article.author.avatar) ? article.author.avatar : '/images/default-avatar.svg'}" 
+                                 alt="作者头像" class="author-avatar">
+                            <span class="author-name" th:text="${article.author != null ? article.author.username : '未知'}">Author</span>
+                        </div>
+                        <div class="post-footer">
+                            <span th:text="${#temporals.format(article.publishTime, 'yyyy.MM.dd HH:mm')}">Date</span>
+                            <span>&#x1f441; [[${article.readCount}]] &nbsp; &#x1f4ac; [[${article.commentCount}]]</span>
+                        </div>
+                    </div>
+                </article>
+            </th:block>
+
+            <th:block th:replace="~{fragments/pagination :: pagination(pageBean=${pageBean}, urlPrefix='/articleList', categoryId=${categoryId}, userId=${userId}, keyword=${keyword})}"></th:block>
+        </div>
+
+        <th:block th:replace="~{fragments/sidebar :: sidebar(categories=${categories}, categoryId=${categoryId})}"></th:block>
+    </div>
+
+    <div class="online-bar" th:with="count=${@onlineCountListener.getCount()}">
+        &#x1f465; 当前在线：<span th:text="${count}">0</span> 人
+    </div>
+</div>
+
+</body>
+</html>

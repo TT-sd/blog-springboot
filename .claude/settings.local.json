@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn compile *)",
+      "Bash(mvn spring-boot:run)",
+      "Bash(netstat -ano)",
+      "Bash(taskkill /PID 2168 /F)",
+      "Bash(cmd *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8088/)",
+      "Bash(awk '{print $5}')",
+      "Bash(xargs -I{} cmd //c \"taskkill /PID {} /F 2>&1\")",
+      "Bash(pip3 list *)",
+      "Bash(pip list *)",
+      "Bash(pip install *)",
+      "Bash(python generate_docx.py)",
+      "Bash(mysql *)",
+      "Bash(sc query *)",
+      "Bash(powershell -Command \"Get-Service -Name '*MySQL*' -ErrorAction SilentlyContinue | Select-Object Name, Status\")",
+      "Bash(powershell -Command \"Get-Command chrome.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source\")",
+      "Read(//c/Program Files/Google/Chrome/Application/**)",
+      "Read(//c/Program Files \\(x86\\)/Google/Chrome/Application/**)",
+      "Bash(python *)",
+      "Bash(where mvn *)",
+      "Bash(where mvn.cmd)",
+      "Read(//c/Program Files/**)",
+      "Read(//d//**)",
+      "Read(//c/Users/33645/**)",
+      "Bash(powershell *)",
+      "Bash(where chromedriver *)",
+      "Read(//c/Users/**)",
+      "Bash(curl -sL \"https://unpkg.com/summernote@0.8.20/dist/summernote-lite.js\")",
+      "Bash(curl -sL \"https://unpkg.com/summernote@0.8.20/dist/summernote-lite.js\" -o /tmp/summernote-lite.js)",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css\")"
+    ]
+  }
+}

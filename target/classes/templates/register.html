@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .register-container { max-width: 420px; margin: 80px auto; padding: 0 20px; }
+        .register-card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 38px 32px; backdrop-filter: blur(8px);
+        }
+        .register-header { text-align: center; margin-bottom: 26px; }
+        .register-header h2 {
+            font-size: 1.7rem; margin-bottom: 6px;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .register-header p { color: var(--text-dim); font-size: 0.85rem; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-weight: 500; font-size: 13px; }
+        .btn-submit { width: 100%; padding: 13px; font-size: 15px; margin-top: 8px; }
+        .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+        .username-status { font-size: 12px; margin-top: 5px; padding: 4px 10px; border-radius: 5px; display: inline-block; }
+        .username-status.available { color: #4ade80; background: rgba(34,197,94,0.12); }
+        .username-status.taken { color: #f87171; background: rgba(239,68,68,0.12); }
+        .bottom-link { text-align: center; margin-top: 18px; font-size: 13px; color: var(--text-dim); }
+        .bottom-link a { color: var(--accent-primary); text-decoration: none; }
+        .bottom-link a:hover { text-decoration: underline; }
+        .back-home { text-align: center; margin-top: 20px; }
+        .back-home a { color: var(--text-dim); text-decoration: none; font-size: 13px; }
+        .back-home a:hover { color: var(--accent-primary); }
+    </style>
+</head>
+<body>
+
+<div class="register-container">
+    <div class="register-card">
+        <div class="register-header">
+            <h2>创建身份</h2>
+            <p>加入栈迹，开启创作之旅</p>
+        </div>
+
+        <div th:replace="~{fragments/message :: message}"></div>
+
+        <form th:action="@{/register}" method="post" id="registerForm">
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <input type="text" id="username" name="username" required placeholder="输入用户名" onblur="checkUsername()">
+                <div id="usernameStatus"></div>
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input type="password" id="password" name="password" required placeholder="输入密码">
+                <label style="font-weight:normal;font-size:12px;color:var(--text-dim);margin-top:4px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                    <input type="checkbox" onclick="togglePassword()" style="width:auto;"> 显示密码
+                </label>
+            </div>
+            <div class="form-group">
+                <label for="email">邮箱（选填）</label>
+                <input type="email" id="email" name="email" placeholder="输入邮箱">
+            </div>
+            <button type="submit" class="btn btn-primary btn-submit" id="registerBtn" disabled>注册</button>
+        </form>
+
+        <div class="bottom-link">
+            已有账号？<a href="/login">立即登录</a>
+        </div>
+    </div>
+    <div class="back-home"><a href="/">&#x1f3e0; 返回首页</a></div>
+</div>
+
+<script>
+    function togglePassword() {
+        var el = document.getElementById('password');
+        el.type = el.type === 'password' ? 'text' : 'password';
+    }
+    var isUsernameAvailable = false;
+    function checkUsername() {
+        var username = document.getElementById('username').value.trim();
+        var statusDiv = document.getElementById('usernameStatus');
+        var btn = document.getElementById('registerBtn');
+        if (username === '') {
+            statusDiv.innerHTML = '';
+            btn.disabled = true;
+            isUsernameAvailable = false;
+            return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/checkUsername?username=' + encodeURIComponent(username), true);
+        xhr.responseType = 'json';
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4 && xhr.status === 200) {
+                try {
+                    var resp = xhr.response;
+                    if (resp.exists) {
+                        statusDiv.innerHTML = '<span class="username-status taken">&#x274c; ' + resp.message + '</span>';
+                        btn.disabled = true;
+                        isUsernameAvailable = false;
+                    } else {
+                        statusDiv.innerHTML = '<span class="username-status available">&#x2705; ' + resp.message + '</span>';
+                        btn.disabled = false;
+                        isUsernameAvailable = true;
+                    }
+                } catch(e) { btn.disabled = true; }
+            }
+        };
+        xhr.send();
+    }
+    document.getElementById('registerForm').onsubmit = function() {
+        if (!isUsernameAvailable) { alert('请先验证用户名！'); return false; }
+        return true;
+    };
+</script>
+</body>
+</html>

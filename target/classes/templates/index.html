@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .welcome-section { text-align: center; padding: 60px 20px 40px; }
+        .welcome-section h2 { font-size: 2.2rem; margin-bottom: 0.5rem; }
+        .welcome-section .subtitle { color: var(--text-dim); font-size: 1rem; }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 16px; margin: 24px 0;
+        }
+        .feature-item {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 18px; padding: 28px 20px; text-align: center;
+            transition: var(--transition); text-decoration: none; color: var(--text);
+        }
+        .feature-item:hover { transform: translateY(-4px); border-color: var(--accent-primary); background: var(--glass-hover); }
+        .feature-item .icon { font-size: 2.5rem; margin-bottom: 12px; }
+        .feature-item .title { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+        .feature-item .desc { font-size: 0.82rem; color: var(--text-dim); }
+        .feature-item.admin-feature { border-color: rgba(99, 102, 241, 0.35); }
+        .blog-post {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg); margin-bottom: 16px;
+            transition: 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden;
+        }
+        .blog-post:hover { transform: scale(1.01); border-color: var(--accent-primary); background: var(--glass-hover); }
+        .blog-post .post-body { padding: 22px 26px; }
+        .blog-post h3 { font-size: 1.2rem; margin-bottom: 6px; }
+        .blog-post h3 a { color: var(--text); text-decoration: none; }
+        .blog-post h3 a:hover { color: var(--accent-primary); }
+        .blog-post .excerpt { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 12px; }
+        .blog-post .post-footer {
+            display: flex; justify-content: space-between;
+            font-size: 0.78rem; color: var(--text-dim);
+        }
+        .page-layout { display: grid; grid-template-columns: 1fr 260px; gap: 24px; }
+        @media (max-width: 900px) { .page-layout { grid-template-columns: 1fr; } }
+        
+        /* 首页搜索框 */
+        .search-box {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 600px;
+        }
+        .search-form {
+            display: flex;
+            gap: 10px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .search-btn {
+            padding: 10px 24px;
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .search-btn:hover {
+            background: #4f46e5;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+        }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="container">
+    <th:block sec:authorize="!isAuthenticated()">
+        <div class="welcome-section">
+            <h2>欢迎来到栈迹</h2>
+            <p class="subtitle">记录技术与思考的栈迹</p>
+            <div style="margin-top:30px;">
+                <a href="/login" class="btn btn-primary btn-lg">登录</a>
+                <a href="/register" class="btn btn-secondary btn-lg" style="margin-left:12px;">注册</a>
+            </div>
+        </div>
+    </th:block>
+
+    <th:block sec:authorize="isAuthenticated()">
+        <div class="welcome-section" style="padding:20px 20px 30px;">
+            <h2>欢迎归来，<span sec:authentication="name">user</span></h2>
+            <p class="subtitle">每一次书写，都是一次新的沉淀</p>
+        </div>
+
+        <div class="feature-grid">
+            <a href="/articleList" class="feature-item">
+                <div class="icon">&#x1f4da;</div>
+                <div class="title">档案库</div>
+                <div class="desc">浏览所有文章</div>
+            </a>
+            <a href="/favorites" class="feature-item">
+                <div class="icon">&#x2b50;</div>
+                <div class="title">收藏夹</div>
+                <div class="desc">你标记的珍贵篇章</div>
+            </a>
+            <a href="/publishArticle" class="feature-item">
+                <div class="icon">&#x270f;&#xfe0f;</div>
+                <div class="title">创作台</div>
+                <div class="desc">写下新的思想火花</div>
+            </a>
+            <a href="/userCenter" class="feature-item">
+                <div class="icon">&#x1f464;</div>
+                <div class="title">身份卡</div>
+                <div class="desc">管理你的个人资料</div>
+            </a>
+            <a sec:authorize="hasAuthority('ROLE_ADMIN')" href="/admin" class="feature-item admin-feature">
+                <div class="icon">&#x1f6e1;&#xfe0f;</div>
+                <div class="title">控制台</div>
+                <div class="desc">系统管理与数据统计</div>
+            </a>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <form action="/articleList" method="get" class="search-form">
+                <input type="text" 
+                       name="keyword" 
+                       class="search-input" 
+                       placeholder="搜索文章标题或内容..." 
+                       autocomplete="off">
+                <button type="submit" class="search-btn">&#x1f50d; 搜索</button>
+            </form>
+        </div>
+
+        <div class="page-layout">
+            <div class="main-content">
+                <th:block th:if="${readHistory != null && !#lists.isEmpty(readHistory)}">
+                    <h2 class="section-title">&#x1f463; 阅读足迹</h2>
+                    <div class="feature-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                        <th:block th:each="h : ${readHistory}">
+                            <a th:href="@{/articleDetail(id=${h.article.id})}" class="feature-item" style="padding:16px 18px;text-align:left;">
+                                <div class="title" style="font-size:0.9rem;" th:text="${h.article.title}">Title</div>
+                                <div class="desc" th:if="${h.readTime != null}" th:text="${#temporals.format(h.readTime, 'MM-dd HH:mm')}">Time</div>
+                                <div class="desc" th:unless="${h.readTime != null}">未知时间</div>
+                            </a>
+                        </th:block>
+                    </div>
+                </th:block>
+
+                <h2 class="section-title">最新动态</h2>
+                <th:block th:if="${#lists.isEmpty(articles)}">
+                    <div class="glass-card" style="text-align:center;padding:50px;color:var(--text-dim);">
+                        暂无文章，去创作台写点什么吧
+                    </div>
+                </th:block>
+                <th:block th:each="article : ${articles}">
+                    <article class="blog-post">
+                        <div class="post-body">
+                            <span class="tag">TECH</span>
+                            <h3><a th:href="@{/articleDetail(id=${article.id})}" th:text="${article.title}">Title</a></h3>
+                            <p class="excerpt" th:text="${article.excerpt}">Excerpt</p>
+                            <div class="post-footer">
+                                <span th:text="${#temporals.format(article.publishTime, 'yyyy.MM.dd')}">Date</span>
+                                <span>&#x1f441; [[${article.readCount}]] &nbsp; &#x1f4ac; [[${article.commentCount}]]</span>
+                            </div>
+                        </div>
+                    </article>
+                </th:block>
+            </div>
+
+            <th:block th:if="${!#lists.isEmpty(categories)}">
+                <aside class="category-sidebar" style="height:fit-content;position:sticky;top:100px;">
+                    <h3>&#x1f4c2; 分类频道</h3>
+                    <ul class="category-list">
+                        <li th:each="cat : ${categories}">
+                            <a th:href="@{/articleList(categoryId=${cat.id})}" th:text="${cat.name}">Category</a>
+                        </li>
+                    </ul>
+                </aside>
+            </th:block>
+        </div>
+    </th:block>
+
+    <div class="online-bar" th:with="count=${@onlineCountListener.getCount()}">
+        &#x1f465; 当前在线：<span th:text="${count}">0</span> 人
+    </div>
+</div>
+
+</body>
+</html>

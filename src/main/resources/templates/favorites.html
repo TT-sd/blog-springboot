@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>收藏夹 - 栈迹</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .fav-container { max-width: 780px; margin: 30px auto; padding: 0 20px; }
+        .fav-card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg); padding: 22px 26px; margin-bottom: 14px;
+            transition: 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .fav-card:hover { border-color: var(--accent-primary); background: var(--glass-hover); transform: scale(1.01); }
+        .fav-card h3 { margin-bottom: 6px; font-size: 1.1rem; }
+        .fav-card h3 a { color: var(--text); text-decoration: none; }
+        .fav-card h3 a:hover { color: var(--accent-primary); }
+        .fav-time { color: var(--text-dim); font-size: 0.78rem; }
+        .fav-actions { margin-top: 12px; display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="fav-container">
+    <h1>&#x2b50; 收藏夹</h1>
+
+    <div th:replace="~{fragments/message :: message}"></div>
+
+    <th:block th:if="${#lists.isEmpty(favorites)}">
+        <div class="glass-card" style="text-align:center;padding:50px;color:var(--text-dim);">
+            <h3>收藏夹是空的</h3>
+            <p style="margin-top:8px;">去档案库标记你喜欢的文章吧</p>
+        </div>
+    </th:block>
+
+    <th:block th:unless="${#lists.isEmpty(favorites)}">
+        <div class="stat-grid" style="grid-template-columns: 1fr;">
+            <div class="stat-card">
+                <div class="stat-number" th:text="${favCount}">0</div>
+                <div class="stat-label">篇收藏</div>
+            </div>
+        </div>
+
+        <div th:each="fav : ${favorites}" class="fav-card fade-in">
+            <span class="tag">SAVED</span>
+            <h3>
+                <a th:href="@{/articleDetail(id=${fav.article.id})}" th:text="${fav.article.title}">Title</a>
+            </h3>
+            <p class="fav-time">
+                收藏于 <span th:text="${#temporals.format(fav.favoriteTime, 'yyyy-MM-dd HH:mm')}">time</span>
+                &nbsp;|&nbsp; 发布:
+                <span th:text="${#temporals.format(fav.article.publishTime, 'yyyy-MM-dd HH:mm')}">pubTime</span>
+            </p>
+            <div class="fav-actions">
+                <a th:href="@{/articleDetail(id=${fav.article.id})}" class="btn btn-primary btn-sm">&#x1f4d6; 阅读</a>
+                <form method="post" th:action="@{/favorite}" style="display:inline;">
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="articleId" th:value="${fav.article.id}">
+                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定要取消收藏吗？')">&#x2715; 取消收藏</button>
+                </form>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/pagination :: pagination(pageBean=${page}, urlPrefix='/favorites', categoryId=null, userId=null, keyword=null)}"></div>
+    </th:block>
+
+    <div class="online-bar" th:with="count=${@onlineCountListener.getCount()}">
+        &#x1f465; 当前在线：<span th:text="${count}">0</span> 人
+    </div>
+</div>
+
+</body>
+</html>

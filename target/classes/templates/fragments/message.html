@@ -1,0 +1,4 @@
+<th:block th:fragment="message">
+    <div th:if="${msg != null}" class="message success" th:text="${msg}"></div>
+    <div th:if="${error != null}" class="message error" th:text="${error}"></div>
+</th:block>
